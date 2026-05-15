@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>AI Voice Dashboard | HTML5 Voice Control</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 1rem;
+            transition: background 0.3s ease;
+        }
+
+        /* Main Layout using CSS Grid - Modern HTML5/CSS3 */
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Card Component using semantic HTML5 elements */
+        article {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        article:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 40px -12px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Header section styling */
+        .voice-header {
+            grid-column: 1 / -1;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 1.5rem;
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .voice-status {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        /* Custom button styling */
+        button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        button.listening {
+            animation: pulse 1.5s infinite;
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(245, 87, 108, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(245, 87, 108, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 87, 108, 0); }
+        }
+
+        /* Canvas for voice visualization */
+        .visualizer {
+            width: 100%;
+            height: 150px;
+            background: #1a1a2e;
+            border-radius: 1rem;
+            margin-top: 1rem;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 1rem;
+        }
+
+        /* Command history */
+        .command-list {
+            list-style: none;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .command-list li {
+            padding: 0.75rem;
+            margin: 0.5rem 0;
+            background: #f3f4f6;
+            border-radius: 0.75rem;
+            border-left: 4px solid #667eea;
+            font-size: 0.9rem;
+        }
+
+        /* Widget specific styles */
+        .weather-widget, .clock-widget, .note-widget, .color-widget {
+            text-align: center;
+        }
+
+        .temperature {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 1rem 0;
+        }
+
+        .clock {
+            font-size: 3rem;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            margin: 1rem 0;
+        }
+
+        .note-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            margin-top: 1rem;
+            resize: vertical;
+        }
+
+        .color-preview {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            margin: 1rem auto;
+            transition: background-color 0.3s ease;
+            border: 3px solid white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        /* Progress and meter elements - Native HTML5 */
+        progress {
+            width: 100%;
+            height: 20px;
+            border-radius: 10px;
+            margin-top: 1rem;
+        }
+
+        progress::-webkit-progress-bar {
+            background-color: #e5e7eb;
+            border-radius: 10px;
+        }
+
+        progress::-webkit-progress-value {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 10px;
+        }
+
+        meter {
+            width: 100%;
+            height: 20px;
+            margin-top: 0.5rem;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .voice-header {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+
+        /* Accessibility - focus states */
+        button:focus-visible, .note-input:focus-visible {
+            outline: 3px solid #667eea;
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<header class="voice-header">
+    <div>
+        <h1>🎙️ AI Voice Dashboard</h1>
+        <p style="color: #6b7280; margin-top: 0.5rem;">HTML5 Web Speech API | Canvas Visualization | Smart Commands</p>
+    </div>
+    <div class="voice-status">
+        <div id="voiceOutput" style="font-size: 0.9rem; color: #6b7280;">⚡ Ready for voice command</div>
+        <button id="micButton" aria-label="Start voice recognition" title="Click and speak a command">
+            🎤 Start Voice
+        </button>
+    </div>
+</header>
+
+<main class="dashboard">
+    <!-- Clock Widget using HTML5 <time> element -->
+    <article class="clock-widget" aria-label="Clock widget">
+        <h2>🕐 Live Clock</h2>
+        <div class="clock" id="clock">--:--:--</div>
+        <time id="currentDate" datetime="2024-01-01" style="color: #6b7280;"></time>
+        <meter value="0.5" id="dayProgress">Day Progress</meter>
+        <label>Day Progress</label>
+    </article>
+
+    <!-- Weather Widget (Mock with dynamic HTML5 data attributes) -->
+    <article class="weather-widget" aria-label="Weather widget">
+        <h2>🌤️ Weather</h2>
+        <div class="temperature" id="temperature">72°F</div>
+        <div id="weatherCondition">🌞 Sunny</div>
+        <div id="weatherLocation">San Francisco, CA</div>
+        <progress value="65" max="100" id="humidityProgress"></progress>
+        <label>Humidity: <span id="humidity">65</span>%</label>
+        <details style="margin-top: 1rem;">
+            <summary>Voice Commands for Weather</summary>
+            <p style="margin-top: 0.5rem; font-size: 0.85rem;">Say: "Change weather to rainy" or "Set temperature to 85 degrees"</p>
+        </details>
+    </article>
+
+    <!-- Color Picker Widget with Native HTML5 color input -->
+    <article class="color-widget" aria-label="Color picker widget">
+        <h2>🎨 Color Studio</h2>
+        <div class="color-preview" id="colorPreview" style="background-color: #667eea;"></div>
+        <label for="colorPicker">Choose any color:</label>
+        <input type="color" id="colorPicker" value="#667eea" style="width: 100%; margin-top: 0.5rem; height: 40px; border-radius: 0.5rem; border: none;">
+        <p style="margin-top: 0.5rem; font-size: 0.85rem;">💡 Say: "Change background to red" or "Set color to blue"</p>
+    </article>
+
+    <!-- Notes Widget with contenteditable HTML5 attribute -->
+    <article class="note-widget" aria-label="Notes widget">
+        <h2>📝 Smart Notes</h2>
+        <div id="notesList" class="command-list">
+            <li>🎤 Try saying "Add note Buy groceries"</li>
+            <li>💡 Say "Clear all notes"</li>
+        </div>
+        <div class="note-input" contenteditable="true" id="noteInput" style="background: #f9fafb; padding: 0.75rem;" aria-label="Type or speak a note">
+            Type a note or speak...
+        </div>
+        <button id="saveNoteBtn" style="margin-top: 0.5rem; width: 100%;">💾 Save Note</button>
+    </article>
+
+    <!-- Voice Visualization with Canvas -->
+    <article style="grid-column: span 1;" aria-label="Voice visualizer">
+        <h2>📊 Voice Visualizer</h2>
+        <div class="visualizer">
+            <canvas id="voiceCanvas" width="400" height="150" style="width:100%; height:100%"></canvas>
+        </div>
+        <p style="margin-top: 1rem; font-size: 0.85rem; color: #6b7280;">🎤 The canvas animates when you speak!</p>
+    </article>
+
+    <!-- Command History using semantic HTML5 list -->
+    <article style="grid-column: span 1;" aria-label="Command history">
+        <h2>📜 Command History</h2>
+        <ul id="commandHistory" class="command-list" aria-live="polite">
+            <li>✨ Dashboard ready! Click the mic and try:</li>
+            <li>• "Change background to red"</li>
+            <li>• "Add note Hello world"</li>
+            <li>• "What time is it?"</li>
+            <li>• "Set color to green"</li>
+        </ul>
+        <button id="clearHistoryBtn" style="margin-top: 0.5rem; width: 100%; background: #6b7280;">🗑️ Clear History</button>
+    </article>
+</main>
+
+<footer style="text-align: center; margin-top: 2rem; padding: 1rem; color: white;">
+    <p>🚀 Built with HTML5 Web Speech API, Canvas API, & Modern Semantic HTML | <span id="browserSupport"></span></p>
+</footer>
+
+<script>
+    // ============================================
+    // HTML5 Voice Dashboard - Complete Implementation
+    // Uses: Web Speech API, Canvas API, LocalStorage, Dialog API
+    // ============================================
+
+    // Check browser support for Web Speech API
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const browserSupportSpan = document.getElementById('browserSupport');
+    
+    if (!SpeechRecognition) {
+        browserSupportSpan.innerHTML = '❌ Your browser does not support Web Speech API. Try Chrome, Edge, or Safari.';
+        browserSupportSpan.style.color = '#ffcccc';
+    } else {
+        browserSupportSpan.innerHTML = '✅ Web Speech API supported!';
+    }
+
+    // DOM Elements
+    const micButton = document.getElementById('micButton');
+    const voiceOutput = document.getElementById('voiceOutput');
+    const commandHistoryList = document.getElementById('commandHistory');
+    const clockElement = document.getElementById('clock');
+    const dateElement = document.getElementById('currentDate');
+    const temperatureSpan = document.getElementById('temperature');
+    const weatherConditionSpan = document.getElementById('weatherCondition');
+    const colorPicker = document.getElementById('colorPicker');
+    const colorPreview = document.getElementById('colorPreview');
+    const notesList = document.getElementById('notesList');
+    const noteInput = document.getElementById('noteInput');
+    const saveNoteBtn = document.getElementById('saveNoteBtn');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const humiditySpan = document.getElementById('humidity');
+    const humidityProgress = document.getElementById('humidityProgress');
+    const dayProgressMeter = document.getElementById('dayProgress');
+    
+    // Get the body element for background changes
+    const bodyElement = document.body;
+    
+    // Canvas setup for voice visualization
+    const canvas = document.getElementById('voiceCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Set canvas dimensions properly
+    function resizeCanvas() {
+        const container = canvas.parentElement;
+        canvas.width = container.clientWidth - 32;
+        canvas.height = 120;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Voice recognition setup
+    let recognition = null;
+    let isListening = false;
+    let animationId = null;
+    let audioData = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 45, 40, 35, 30, 25, 20, 15, 10, 5];
+    
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+        
+        recognition.onstart = () => {
+            isListening = true;
+            micButton.innerHTML = '🔴 Listening...';
+            micButton.classList.add('listening');
+            voiceOutput.innerHTML = '🎤 Listening... Speak a command';
+            addToHistory('🎤 Voice recognition started', 'system');
+            startVisualizerAnimation();
+        };
+        
+        recognition.onend = () => {
+            isListening = false;
+            micButton.innerHTML = '🎤 Start Voice';
+            micButton.classList.remove('listening');
+            voiceOutput.innerHTML = '⏹️ Stopped. Click mic to start.';
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            drawSilence();
+        };
+        
+        recognition.onresult = (event) => {
+            let interimTranscript = '';
+            let finalTranscript = '';
+            
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                const transcript = event.results[i][0].transcript;
+                if (event.results[i].isFinal) {
+                    finalTranscript += transcript;
+                } else {
+                    interimTranscript += transcript;
+                }
+            }
+            
+            if (finalTranscript) {
+                voiceOutput.innerHTML = `✅ Command: "${finalTranscript}"`;
+                processVoiceCommand(finalTranscript.toLowerCase());
+                addToHistory(`🎤 "${finalTranscript}"`, 'command');
+                animateVoiceVisualization();
+            } else if (interimTranscript) {
+                voiceOutput.innerHTML = `🔄 Processing: "${interimTranscript}"`;
+            }
+        };
+        
+        recognition.onerror = (event) => {
+            console.error('Speech recognition error', event.error);
+            voiceOutput.innerHTML = `❌ Error: ${event.error}`;
+            if (event.error === 'not-allowed') {
+                addToHistory('❌ Microphone access denied. Please allow microphone access.', 'system');
+            }
+            isListening = false;
+            micButton.innerHTML = '🎤 Start Voice';
+            micButton.classList.remove('listening');
+        };
+    }
+    
+    // Canvas visualizer animation
+    function startVisualizerAnimation() {
+        function animate() {
+            drawBars(audioData);
+            animationId = requestAnimationFrame(animate);
+        }
+        animate();
+    }
+    
+    function animateVoiceVisualization() {
+        for (let i = 0; i < audioData.length; i++) {
+            audioData[i] = Math.random() * 80 + 20;
+        }
+        drawBars(audioData);
+        setTimeout(() => {
+            for (let i = 0; i < audioData.length; i++) {
+                audioData[i] = Math.random() * 30;
+            }
+        }, 300);
+    }
+    
+    function drawSilence() {
+        for (let i = 0; i < audioData.length; i++) {
+            audioData[i] = 5;
+        }
+        drawBars(audioData);
+    }
+    
+    function drawBars(data) {
+        if (!ctx) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const barWidth = canvas.width / data.length;
+        let x = 0;
+        
+        for (let i = 0; i < data.length; i++) {
+            const barHeight = (data[i] / 100) * canvas.height;
+            const gradient = ctx.createLinearGradient(0, canvas.height - barHeight, 0, canvas.height);
+            gradient.addColorStop(0, '#667eea');
+            gradient.addColorStop(1, '#764ba2');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(x, canvas.height - barHeight, barWidth - 2, barHeight);
+            x += barWidth;
+        }
+    }
+    
+    // Clock update function
+    function updateClock() {
+        const now = new Date();
+        clockElement.textContent = now.toLocaleTimeString('en-US', { hour12: false });
+        dateElement.textContent = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        dateElement.setAttribute('datetime', now.toISOString());
+        
+        const hours = now.getHours();
+        const minutes = now.getMinutes();
+        const dayProgress = (hours * 60 + minutes) / (24 * 60);
+        dayProgressMeter.value = dayProgress;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+    
+    // Add to command history
+    function addToHistory(message, type = 'command') {
+        const li = document.createElement('li');
+        const timestamp = new Date().toLocaleTimeString();
+        li.innerHTML = `<strong>[${timestamp}]</strong> ${message}`;
+        if (type === 'system') {
+            li.style.borderLeftColor = '#10b981';
+        } else if (type === 'command') {
+            li.style.borderLeftColor = '#f59e0b';
+        }
+        commandHistoryList.insertBefore(li, commandHistoryList.firstChild);
+        
+        while (commandHistoryList.children.length > 20) {
+            commandHistoryList.removeChild(commandHistoryList.lastChild);
+        }
+    }
+    
+    // Process voice commands
+    function processVoiceCommand(command) {
+        console.log('Processing command:', command);
+        
+        // BACKGROUND COLOR CHANGE - FIXED!
+        if (command.includes('background') || command.includes('bg')) {
+            const colors = {
+                'red': '#ef4444',
+                'blue': '#3b82f6', 
+                'green': '#10b981',
+                'yellow': '#f59e0b', 
+                'purple': '#8b5cf6', 
+                'pink': '#ec4899',
+                'black': '#000000', 
+                'white': '#ffffff', 
+                'gray': '#6b7280',
+                'orange': '#f97316',
+                'teal': '#14b8a6',
+                'indigo': '#6366f1',
+                'brown': '#8B4513',
+                'coral': '#ff6b6b',
+                'navy': '#1e3a8a'
+            };
+            
+            for (let [colorName, colorValue] of Object.entries(colors)) {
+                if (command.includes(colorName)) {
+                    // CHANGE THE BACKGROUND COLOR
+                    bodyElement.style.background = colorValue;
+                    bodyElement.style.backgroundImage = 'none';
+                    addToHistory(`🎨 Changed background to ${colorName}`, 'system');
+                    voiceOutput.innerHTML = `✅ Background changed to ${colorName}!`;
+                    speak(`Background changed to ${colorName}`);
+                    return;
+                }
+            }
+            addToHistory(`⚠️ Say a color after "background" (red, blue, green, etc.)`, 'system');
+            return;
+        }
+        
+        // Color picker commands
+        if (command.includes('set color') || command.includes('color to')) {
+            const colors = {
+                'red': '#ef4444', 'blue': '#3b82f6', 'green': '#10b981', 
+                'purple': '#8b5cf6', 'orange': '#f97316', 'pink': '#ec4899',
+                'yellow': '#f59e0b', 'teal': '#14b8a6'
+            };
+            for (let [colorName, colorValue] of Object.entries(colors)) {
+                if (command.includes(colorName)) {
+                    colorPicker.value = colorValue;
+                    colorPreview.style.backgroundColor = colorValue;
+                    addToHistory(`🎨 Changed color picker to ${colorName}`, 'system');
+                    speak(`Color set to ${colorName}`);
+                    return;
+                }
+            }
+        }
+        
+        // Temperature commands
+        if (command.includes('temperature') || command.includes('temp')) {
+            const tempMatch = command.match(/(\d+)\s*degrees?/);
+            if (tempMatch) {
+                const temp = tempMatch[1];
+                temperatureSpan.textContent = `${temp}°F`;
+                addToHistory(`🌡️ Changed temperature to ${temp}°F`, 'system');
+                speak(`Temperature set to ${temp} degrees Fahrenheit`);
+                return;
+            }
+        }
+        
+        // Weather commands
+        if (command.includes('weather')) {
+            const conditions = {
+                'sunny': '☀️ Sunny', 'rainy': '🌧️ Rainy', 'cloudy': '☁️ Cloudy',
+                'stormy': '⛈️ Stormy', 'snowy': '❄️ Snowy', 'windy': '💨 Windy'
+            };
+            for (let [cond, emoji] of Object.entries(conditions)) {
+                if (command.includes(cond)) {
+                    weatherConditionSpan.innerHTML = emoji;
+                    addToHistory(`🌤️ Changed weather to ${cond}`, 'system');
+                    speak(`Weather changed to ${cond}`);
+                    return;
+                }
+            }
+        }
+        
+        // Add note command
+        if (command.includes('add note') || command.includes('create note')) {
+            let noteText = command.replace(/add note|create note/i, '').trim();
+            if (noteText) {
+                const noteLi = document.createElement('li');
+                noteLi.innerHTML = `📝 ${noteText} <small style="color:#6b7280">${new Date().toLocaleTimeString()}</small>`;
+                notesList.insertBefore(noteLi, notesList.firstChild);
+                addToHistory(`📝 Added note: "${noteText}"`, 'system');
+                saveNotesToLocalStorage();
+                speak(`Note added: ${noteText}`);
+                return;
+            } else {
+                addToHistory(`⚠️ Say something after "add note"`, 'system');
+                return;
+            }
+        }
+        
+        // Clear notes
+        if (command.includes('clear all notes')) {
+            while (notesList.children.length > 0) {
+                notesList.removeChild(notesList.firstChild);
+            }
+            const defaultNote = document.createElement('li');
+            defaultNote.innerHTML = '📝 Notes cleared! Add a new note.';
+            notesList.appendChild(defaultNote);
+            addToHistory('🗑️ Cleared all notes', 'system');
+            saveNotesToLocalStorage();
+            speak('All notes cleared');
+            return;
+        }
+        
+        // Time query
+        if (command.includes('what time') || command.includes('current time')) {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            addToHistory(`🕐 The current time is ${timeString}`, 'system');
+            speak(`The current time is ${timeString}`);
+            return;
+        }
+        
+        // Help command
+        if (command.includes('help')) {
+            const helpMessage = "You can say: Change background to red, Set color to blue, Add note something, Clear all notes, What time is it, Change weather to rainy, Set temperature to 75 degrees";
+            addToHistory(helpMessage, 'system');
+            speak("Here are available commands. Say change background to red, set color to blue, add note, clear all notes, what time is it, change weather to rainy, or set temperature to 75 degrees.");
+            return;
+        }
+        
+        // Default response
+        addToHistory(`❓ Command not recognized: "${command}"`, 'system');
+        voiceOutput.innerHTML = `❓ Command not recognized. Say "help" for commands.`;
+        speak("Command not recognized. Say help for available commands.");
+    }
+    
+    // Text to Speech
+    function speak(text) {
+        if ('speechSynthesis' in window) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.9;
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+    
+    // Save notes to localStorage
+    function saveNotesToLocalStorage() {
+        const notes = [];
+        for (let i = 0; i < notesList.children.length; i++) {
+            notes.push(notesList.children[i].innerHTML);
+        }
+        localStorage.setItem('voiceDashboard_notes', JSON.stringify(notes));
+    }
+    
+    function loadNotesFromLocalStorage() {
+        const saved = localStorage.getItem('voiceDashboard_notes');
+        if (saved) {
+            const notes = JSON.parse(saved);
+            notesList.innerHTML = '';
+            notes.forEach(note => {
+                const li = document.createElement('li');
+                li.innerHTML = note;
+                notesList.appendChild(li);
+            });
+        }
+    }
+    
+    // Event Listeners
+    micButton.addEventListener('click', () => {
+        if (recognition && !isListening) {
+            try {
+                recognition.start();
+            } catch (e) {
+                console.log('Recognition already started');
+            }
+        } else if (recognition && isListening) {
+            recognition.stop();
+        }
+    });
+    
+    colorPicker.addEventListener('input', (e) => {
+        colorPreview.style.backgroundColor = e.target.value;
+        addToHistory(`🎨 Changed color to ${e.target.value}`, 'system');
+    });
+    
+    saveNoteBtn.addEventListener('click', () => {
+        const noteText = noteInput.innerText.trim();
+        if (noteText && noteText !== 'Type a note or speak...') {
+            const noteLi = document.createElement('li');
+            noteLi.innerHTML = `📝 ${noteText} <small style="color:#6b7280">${new Date().toLocaleTimeString()}</small>`;
+            notesList.insertBefore(noteLi, notesList.firstChild);
+            noteInput.innerText = '';
+            saveNotesToLocalStorage();
+            addToHistory(`📝 Saved note: "${noteText}"`, 'system');
+        }
+    });
+    
+    clearHistoryBtn.addEventListener('click', () => {
+        while (commandHistoryList.children.length > 2) {
+            commandHistoryList.removeChild(commandHistoryList.lastChild);
+        }
+        addToHistory('✨ Command history cleared', 'system');
+    });
+    
+    // Load saved data
+    loadNotesFromLocalStorage();
+    
+    // Simulate humidity changes
+    setInterval(() => {
+        const newHumidity = Math.floor(Math.random() * 40) + 40;
+        humiditySpan.textContent = newHumidity;
+        humidityProgress.value = newHumidity;
+    }, 30000);
+    
+    // Initial canvas draw
+    drawSilence();
+    
+    console.log('✅ HTML5 Voice Dashboard Loaded Successfully!');
+    console.log('🎤 Try saying: "Change background to red"');
+</script>
+</body>
+</html>
